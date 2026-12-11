@@ -1,0 +1,160 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}MtaaPulse{% endblock %}</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+   
+</head>
+
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+
+            <a class="navbar-brand fw-bold" href="{% url 'home' %}">
+                MtaaPulse
+            </a>
+
+            <button class="navbar-toggler" type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#mainNavbar">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="mainNavbar">
+
+                <ul class="navbar-nav ms-auto">
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'home' %}">
+                            Dashboard
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'report_complaint' %}">
+                            Submit Report
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'my_complaints' %}">
+                            My Reports
+                        </a>
+                    </li>
+
+                    {% if request.user.is_staff %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'manage_complaints' %}">
+                            Manage Reports
+                        </a>
+                    </li>
+                    {% endif %}
+
+                   <li class="nav-item">
+    <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="nav-link btn btn-link">
+            Logout
+        </button>
+    </form>
+</li>
+
+                </ul>
+
+            </div>
+        </div>
+    </nav>
+
+    <main class="container py-4">
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="alert"
+                        aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    {% block content %}
+    {% endblock %}
+
+</main>
+
+    <footer class="bg-dark text-white text-center py-3 mt-5">
+        <p class="mb-0">MtaaPulse | Building Better Communities Together</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+<script>
+    function initMap() {
+        const map = new google.maps.Map(
+            document.getElementById("communityMap"),
+            {
+                center: { lat: -1.286389, lng: 36.817223 },
+                zoom: 12,
+                mapTypeControl: false,
+                streetViewControl: false,
+                fullscreenControl: true,
+                zoomControl: true
+            }
+        );
+
+        const reports = document.querySelectorAll(".map-report");
+
+        reports.forEach(function(report) {
+            const lat = parseFloat(report.dataset.latitude);
+            const lng = parseFloat(report.dataset.longitude);
+
+            if (!isNaN(lat) && !isNaN(lng)) {
+               const marker = new google.maps.Marker({
+    position: { lat: lat, lng: lng },
+    map: map,
+    title: report.dataset.title
+});
+
+const infoContent = document.createElement("div");
+infoContent.style.padding = "8px";
+
+const title = document.createElement("h6");
+title.textContent = report.dataset.title;
+infoContent.appendChild(title);
+
+function addInfoLine(label, value) {
+    const line = document.createElement("p");
+    line.textContent = label + ": " + value;
+    infoContent.appendChild(line);
+}
+
+addInfoLine("Location", report.dataset.location);
+addInfoLine("Category", report.dataset.category);
+addInfoLine("Status", report.dataset.status);
+
+const infoWindow = new google.maps.InfoWindow({
+    content: infoContent
+});
+
+marker.addListener("click", function() {
+    infoWindow.open(map, marker);
+}); 
+            }
+        });
+    }
+</script>
+
+<script async
+    src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBxPdU8XChQqbBWktzotBtVQVuZWI2JlFQ&callback=initMap">
+</script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Dashboard | MtaaPulse{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h1 class="fw-bold">Welcome, {{ request.user.username }}!</h1>
+    <p class="text-muted">
+        Make your community better, one report at a time.
+    </p>
+</div>
+
+<h4 class="mb-3">Community Overview</h4>
+
+<div class="row g-3 mb-5">
+
+    <div class="col-md-4 col-lg">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <p class="text-muted mb-1">Total Reports</p>
+                <h2 class="fw-bold">{{ total_reports }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4 col-lg">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <p class="text-muted mb-1">Pending</p>
+                <h2 class="fw-bold text-warning">{{ pending_reports }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4 col-lg">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <p class="text-muted mb-1">Under Review</p>
+                <h2 class="fw-bold text-info">{{ under_review_reports }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4 col-lg">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <p class="text-muted mb-1">In Progress</p>
+                <h2 class="fw-bold text-primary">{{ in_progress_reports }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4 col-lg">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <p class="text-muted mb-1">Resolved</p>
+                <h2 class="fw-bold text-success">{{ resolved_reports }}</h2>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<h4 class="mb-3">Quick Actions</h4>
+
+<div class="d-flex flex-wrap gap-2 mb-5">
+    <a href="{% url 'report_complaint' %}" class="btn btn-primary">
+        Submit a Report
+    </a>
+
+    <a href="{% url 'my_complaints' %}" class="btn btn-outline-primary">
+        View My Reports
+    </a>
+
+    {% if request.user.is_staff %}
+    <a href="{% url 'manage_complaints' %}" class="btn btn-outline-dark">
+        Manage Reports
+    </a>
+    {% endif %}
+</div>
+<div class="mb-5">
+    <h4 class="fw-bold mb-3">Community Issue Map</h4>
+    <p class="text-muted">Explore reported community issues by location.</p>
+
+    <div id="communityMap"
+         style="height: 450px; width: 100%; border-radius: 12px;">
+    </div>
+</div>
+    <div class="d-none">
+    {% for report in map_reports %}
+        <div class="map-report"
+             data-title="{{ report.title }}"
+             data-category="{{ report.category }}"
+             data-status="{{ report.status }}"
+             data-location="{{ report.location_name }}"
+             data-latitude="{{ report.latitude }}"
+             data-longitude="{{ report.longitude }}">
+        </div>
+    {% endfor %}
+</div>
+</div>
+<h4 class="mb-3">Recent Community Reports</h4>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body">
+
+        {% for complaint in recent_reports %}
+
+            <div class="py-3 border-bottom">
+                <h5 class="fw-bold">{{ complaint.title }}</h5>
+
+                <p class="text-muted mb-1">
+                    {{ complaint.get_category_display }} |
+                    {{ complaint.location_name }}
+                </p>
+
+                <p class="mb-2">
+                    Reference: {{ complaint.reference_code }}
+                </p>
+
+                <span class="badge bg-secondary">
+                    {{ complaint.get_status_display }}
+                </span>
+
+                <a href="{% url 'complaint_detail' complaint.reference_code %}"
+                   class="btn btn-sm btn-outline-primary ms-2">
+                    View Details
+                </a>
+            </div>
+
+        {% empty %}
+            <p class="text-muted mb-0">
+                No community reports have been submitted yet.
+            </p>
+        {% endfor %}
+
+    </div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    const map = L.map('communityMap', {
+        scrollWheelZoom: false,
+        zoomControl: true
+    }).setView([-1.286389, 36.817223], 11);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    const reports = document.querySelectorAll('.map-report');
+
+    reports.forEach(function(report) {
+
+        const lat = parseFloat(report.dataset.latitude);
+        const lon = parseFloat(report.dataset.longitude);
+
+        if (!isNaN(lat) && !isNaN(lon)) {
+
+            L.marker([lat, lon])
+                .addTo(map)
+                .bindPopup(
+                    '<strong>' + report.dataset.title + '</strong><br>' +
+                    report.dataset.location + '<br>' +
+                    'Status: ' + report.dataset.status
+                );
+        }
+
+    });
+</script>
+{% endblock %}
